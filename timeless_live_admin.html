@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Timeless Admin | Portal Manager</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #FAFAFA; }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+        .glass-panel { background: rgba(255, 255, 255, 0.9); backdrop-filter: blur(12px); border: 1px solid rgba(0,0,0,0.05); }
+        .admin-view { display: none; opacity: 0; transition: opacity 0.3s ease; }
+        .admin-view.active { display: block; opacity: 1; }
+    </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex overflow-hidden">
+
+    <!-- Toast Notification System -->
+    <div id="toast-container" class="fixed bottom-6 right-6 z-[100] flex flex-col gap-3"></div>
+
+    <!-- Sidebar -->
+    <aside class="w-64 glass-panel border-r shrink-0 flex flex-col justify-between hidden lg:flex relative z-20 shadow-[4px_0_24px_rgba(0,0,0,0.02)]">
+        <div>
+            <div class="p-6 flex items-center gap-3 border-b border-slate-100">
+                <div class="w-8 h-8 rounded-lg bg-[#111827] flex items-center justify-center text-white font-bold tracking-tighter">T</div>
+                <div>
+                    <h1 class="font-bold tracking-tight text-sm leading-none text-[#111827]">TIMELESS</h1>
+                    <span class="text-[10px] text-slate-500 font-medium uppercase tracking-widest">Admin Studio</span>
+                </div>
+            </div>
+            <nav class="p-4 space-y-1">
+                <button onclick="switchAdminTab('manager')" id="nav-manager" class="w-full flex items-center gap-3 px-4 py-2.5 text-sm font-medium rounded-lg bg-[#111827] text-white shadow-md shadow-slate-900/10 transition-colors">
+                    <i data-lucide="layout-grid" class="w-4 h-4"></i> Asset Router
+                </button>
+                <button onclick="switchAdminTab('feedback')" id="nav-feedback" class="w-full flex items-center justify-between px-4 py-2.5 text-sm font-medium rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-50 transition-colors">
+                    <div class="flex items-center gap-3">
+                        <i data-lucide="message-square" class="w-4 h-4"></i> Client Approvals
+                    </div>
+                    <span id="nav-feedback-count" class="bg-indigo-100 text-indigo-700 py-0.5 px-2 rounded-full text-[10px] font-bold hidden">0</span>
+                </button>
+            </nav>
+        </div>
+        <div class="p-6 border-t border-slate-100 bg-slate-50">
+            <div class="flex items-center gap-2 mb-1">
+                <span id="sync-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse block"></span>
+                <span id="sync-text" class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Connecting...</span>
+            </div>
+            <p class="text-[9px] text-slate-400 mt-1">Live sync with Timeless Portal.</p>
+        </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 flex flex-col h-screen overflow-y-auto relative z-10 bg-white">
+        
+        <header class="h-16 glass-panel border-b border-slate-100 px-8 flex items-center justify-between sticky top-0 z-30">
+            <div>
+                <h2 id="header-title" class="text-sm font-bold text-slate-900 uppercase tracking-widest font-mono">Live Asset Router</h2>
+            </div>
+            <span class="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-3 py-1.5 rounded-full border border-emerald-100 flex items-center gap-1.5">
+                <i data-lucide="radio" class="w-3 h-3"></i> Broadcasting
+            </span>
+        </header>
+
+        <!-- VIEW 1: ASSET MANAGER -->
+        <div id="view-manager" class="admin-view active p-8 max-w-7xl w-full mx-auto grid grid-cols-1 xl:grid-cols-12 gap-8">
+            
+            <!-- Asset Builder Form -->
+            <section class="xl:col-span-4 space-y-6">
+                <div class="glass-panel rounded-2xl p-6 shadow-sm border border-slate-200">
+                    <div class="mb-6 flex items-center justify-between">
+                        <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                            <i data-lucide="cloud-upload" class="w-4 h-4 text-indigo-600"></i> <span id="form-title">Transmit New Asset</span>
+                        </h3>
+                        <button id="cancel-edit-btn" class="hidden text-[10px] font-bold uppercase text-slate-400 hover:text-red-500 transition-colors" onclick="cancelEdit()">Cancel Edit</button>
+                    </div>
+
+                    <form id="assetForm" class="space-y-4">
+                        <input type="hidden" id="edit-id" value="">
+                        
+                        <!-- Target Routing (Connects to Presentation Page) -->
+                        <div>
+                            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">1. Target Placement Destination</label>
+                            <select id="assetTarget" onchange="toggleOrderField()" class="w-full text-sm px-3 py-2.5 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white focus:border-indigo-400 focus:ring-0 outline-none transition-all cursor-pointer font-medium appearance-none">
+                                <option value="pitch_deck">Pitch Deck Slide (Main Presentation)</option>
+                                <option value="anatomy_primary">Grid / Anatomy Page: Primary Symbol</option>
+                                <option value="anatomy_logotype">Grid / Anatomy Page: Logotype Mark</option>
+                                <option value="sandbox_default">Sandbox Page: Default Screen Mockup</option>
+                            </select>
+                            <p class="text-[9px] text-slate-400 mt-1">Determines exactly where this image appears on the live site.</p>
+                        </div>
+
+                        <!-- Order Field (Only for Pitch Deck) -->
+                        <div id="orderFieldGroup" class="pt-2 border-t border-slate-100">
+                            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1.5 flex items-center gap-1">
+                                <i data-lucide="list-ordered" class="w-3 h-3"></i> Slide Sequence Order
+                            </label>
+                            <input type="number" id="assetOrder" value="1" min="1" class="w-full text-sm px-3 py-2.5 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white focus:border-indigo-400 outline-none transition-all">
+                        </div>
+
+                        <!-- Content Details -->
+                        <div class="pt-2 border-t border-slate-100">
+                            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">2. Asset Text & Metadata</label>
+                            <input type="text" id="assetTitle" required placeholder="Main Heading (e.g. Identity Architecture)" class="w-full text-sm px-3 py-2.5 mb-2 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white focus:border-indigo-400 outline-none transition-all">
+                            <input type="text" id="assetSubtitle" placeholder="Subtitle / Tag (e.g. Phase 01)" class="w-full text-sm px-3 py-2.5 mb-2 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white focus:border-indigo-400 outline-none transition-all">
+                            <textarea id="assetDesc" rows="3" placeholder="Detailed description..." class="w-full text-sm px-3 py-2.5 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white focus:border-indigo-400 outline-none transition-all resize-none"></textarea>
+                        </div>
+
+                        <!-- Media Link -->
+                        <div class="pt-2 border-t border-slate-100">
+                            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">3. Image URL</label>
+                            <input type="url" id="assetUrl" required placeholder="https://..." class="w-full text-sm px-3 py-2.5 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white focus:border-indigo-400 outline-none transition-all font-mono">
+                        </div>
+
+                        <button type="submit" id="submitBtn" class="w-full bg-[#111827] hover:bg-[#7C3AED] text-white font-medium text-sm py-3 rounded-lg transition-colors shadow-md mt-4 flex justify-center items-center gap-2">
+                            <i data-lucide="send" class="w-4 h-4"></i> Deploy to Live Portal
+                        </button>
+                    </form>
+                </div>
+            </section>
+
+            <!-- Asset Grid -->
+            <section class="xl:col-span-8">
+                <div class="mb-6 flex items-center justify-between pb-2 border-b border-slate-100">
+                    <h3 class="text-sm font-bold text-slate-900">Deployed Architecture Overview</h3>
+                    <span id="assetCounter" class="text-[10px] font-bold uppercase tracking-widest bg-slate-100 text-slate-500 px-3 py-1 rounded border">0 Active Links</span>
+                </div>
+                <div id="assetsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    <!-- Cards injected here -->
+                </div>
+            </section>
+        </div>
+
+        <!-- VIEW 2: CLIENT FEEDBACK -->
+        <div id="view-feedback" class="admin-view p-8 max-w-5xl w-full mx-auto">
+            <div class="mb-8">
+                <h2 class="text-2xl font-bold text-slate-900 font-display">Client Approval Ledger</h2>
+                <p class="text-sm text-slate-500 mt-1">Live feed of decisions logged from the Presentation Portal.</p>
+            </div>
+            
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="bg-slate-50 px-6 py-3 border-b border-slate-200 flex grid grid-cols-12 gap-4 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                    <div class="col-span-3">Reviewer</div>
+                    <div class="col-span-2">Verdict</div>
+                    <div class="col-span-5">Remarks</div>
+                    <div class="col-span-2 text-right">Timestamp</div>
+                </div>
+                <div id="feedback-list-admin" class="divide-y divide-slate-100">
+                    <!-- Feedback items injected here -->
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Preview Modal -->
+    <div id="previewModal" class="fixed inset-0 bg-slate-900/80 backdrop-blur-sm z-[100] hidden flex items-center justify-center p-4 opacity-0 transition-opacity duration-300">
+        <div class="bg-white rounded-2xl max-w-4xl w-full overflow-hidden shadow-2xl relative transform scale-95 transition-transform duration-300" id="previewModalInner">
+            <button onclick="closePreview()" class="absolute top-4 right-4 z-10 p-2 bg-black/50 hover:bg-black text-white rounded-full transition-colors">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+            <div class="bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAiIGhlaWdodD0iMjAiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGNpcmNsZSBjeD0iMiIgY3k9IjIiIHI9IjEiIGZpbGw9InJnYmEoMCwwLDAsMC4xKSIvPjwvc3ZnPg==')]">
+                <img id="previewImage" src="" class="w-full max-h-[70vh] object-contain backdrop-blur-sm" alt="Preview">
+            </div>
+            <div class="p-6 border-t border-slate-100 bg-white">
+                <span id="previewTag" class="text-[10px] font-mono text-indigo-600 uppercase tracking-wider mb-2 block"></span>
+                <h3 id="previewTitle" class="text-xl font-bold text-slate-900 font-display"></h3>
+                <p id="previewDesc" class="text-sm text-slate-500 mt-2"></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Firebase & Core Logic -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInWithCustomToken, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, addDoc, updateDoc, deleteDoc, doc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Configuration
+        const firebaseConfig = {
+            apiKey: "AIzaSyA6SKkKUDt8iibEbbcQOA0S6I2pcdJjh-g",
+            authDomain: "timeless-studio-4b0b9.firebaseapp.com",
+            projectId: "timeless-studio-4b0b9",
+            appId: "1:269705551396:web:72dfc3d0e05e7d3cbc02b1"
+        };
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'timeless-app-id';
+        
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        let currentUser = null;
+        let globalAssets = [];
+        lucide.createIcons();
+
+        // ------------------------------------------------------------------
+        // UI Navigation & Utilities
+        // ------------------------------------------------------------------
+        window.switchAdminTab = (view) => {
+            document.querySelectorAll('.admin-view').forEach(v => v.classList.remove('active'));
+            document.getElementById(`view-${view}`).classList.add('active');
+            
+            // Update Sidebar UI
+            document.getElementById('nav-manager').classList.remove('bg-[#111827]', 'text-white', 'shadow-md');
+            document.getElementById('nav-manager').classList.add('text-slate-500');
+            document.getElementById('nav-feedback').classList.remove('bg-[#111827]', 'text-white', 'shadow-md');
+            document.getElementById('nav-feedback').classList.add('text-slate-500');
+            
+            const activeBtn = document.getElementById(`nav-${view}`);
+            activeBtn.classList.remove('text-slate-500');
+            activeBtn.classList.add('bg-[#111827]', 'text-white', 'shadow-md');
+
+            document.getElementById('header-title').innerText = view === 'manager' ? 'Live Asset Router' : 'Client Feedback Log';
+        };
+
+        window.toggleOrderField = () => {
+            const target = document.getElementById('assetTarget').value;
+            const orderGroup = document.getElementById('orderFieldGroup');
+            if (target === 'pitch_deck') {
+                orderGroup.classList.remove('hidden');
+            } else {
+                orderGroup.classList.add('hidden');
+            }
+        };
+
+        window.showToast = (message, type = 'success') => {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = type === 'success' ? 'bg-[#111827] text-white' : 'bg-red-500 text-white';
+            const icon = type === 'success' ? 'check-circle' : 'alert-circle';
+            
+            toast.className = `${colors} px-4 py-3 rounded-xl shadow-lg text-sm font-medium flex items-center gap-2 transform translate-y-10 opacity-0 transition-all duration-300`;
+            toast.innerHTML = `<i data-lucide="${icon}" class="w-4 h-4"></i> ${message}`;
+            container.appendChild(toast);
+            lucide.createIcons();
+
+            setTimeout(() => toast.classList.remove('translate-y-10', 'opacity-0'), 10);
+            setTimeout(() => {
+                toast.classList.add('translate-y-10', 'opacity-0');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        };
+
+        // ------------------------------------------------------------------
+        // Auth & Firebase Sync
+        // ------------------------------------------------------------------
+        const initAuth = async () => {
+            if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                await signInWithCustomToken(auth, __initial_auth_token);
+            } else {
+                await signInAnonymously(auth);
+            }
+        };
+
+        onAuthStateChanged(auth, (user) => {
+            currentUser = user;
+            if (user && db) {
+                document.getElementById('sync-text').textContent = "Database Connected";
+                document.getElementById('sync-dot').className = "w-2 h-2 rounded-full bg-emerald-500 block shadow-[0_0_8px_rgba(16,185,129,0.5)]";
+
+                // Sync Assets
+                const assetsRef = collection(db, 'artifacts', appId, 'public', 'data', 'timeless_assets');
+                onSnapshot(assetsRef, (snapshot) => {
+                    const items = [];
+                    snapshot.forEach(docSnap => items.push({ id: docSnap.id, ...docSnap.data() }));
+                    
+                    // Sort: Pitch deck by order, others by timestamp
+                    globalAssets = items.sort((a, b) => {
+                        if (a.target === 'pitch_deck' && b.target === 'pitch_deck') {
+                            return (a.order || 999) - (b.order || 999);
+                        }
+                        return b.timestamp - a.timestamp;
+                    });
+                    renderAssets(globalAssets);
+                }, (err) => showToast("Asset Sync Error", "error"));
+
+                // Sync Feedback
+                const feedbackRef = collection(db, 'artifacts', appId, 'public', 'data', 'timeless_feedback');
+                onSnapshot(feedbackRef, (snapshot) => {
+                    const feedbacks = [];
+                    snapshot.forEach(docSnap => feedbacks.push({ id: docSnap.id, ...docSnap.data() }));
+                    feedbacks.sort((a, b) => b.timestamp - a.timestamp);
+                    renderFeedback(feedbacks);
+                }, (err) => showToast("Feedback Sync Error", "error"));
+            }
+        });
+
+        initAuth();
+
+        // ------------------------------------------------------------------
+        // Asset Manager Logic
+        // ------------------------------------------------------------------
+        document.getElementById("assetForm").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            if (!currentUser) return showToast("Awaiting connection...", "error");
+
+            const btn = document.getElementById("submitBtn");
+            const originalBtnHTML = btn.innerHTML;
+            btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin inline mr-2"></i> Transmitting...`;
+            lucide.createIcons();
+            
+            const editId = document.getElementById("edit-id").value;
+            const assetData = {
+                target: document.getElementById("assetTarget").value,
+                order: parseInt(document.getElementById("assetOrder").value) || 999,
+                title: document.getElementById("assetTitle").value.trim(),
+                subtitle: document.getElementById("assetSubtitle").value.trim(),
+                desc: document.getElementById("assetDesc").value.trim(),
+                url: document.getElementById("assetUrl").value.trim(),
+                timestamp: Date.now()
+            };
+
+            try {
+                if (editId) {
+                    const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'timeless_assets', editId);
+                    await updateDoc(docRef, assetData);
+                    showToast("Live asset updated");
+                    window.cancelEdit();
+                } else {
+                    const assetsRef = collection(db, 'artifacts', appId, 'public', 'data', 'timeless_assets');
+                    await addDoc(assetsRef, assetData);
+                    showToast("Successfully deployed to Live Portal");
+                    document.getElementById("assetForm").reset();
+                    document.getElementById("assetOrder").value = globalAssets.filter(a => a.target === 'pitch_deck').length + 1;
+                }
+            } catch (error) {
+                showToast("Transmission failed.", "error");
+            } finally {
+                btn.innerHTML = originalBtnHTML;
+                lucide.createIcons();
+            }
+        });
+
+        window.toggleMenu = (id) => {
+            document.querySelectorAll('.meatball-menu').forEach(menu => {
+                if(menu.id !== `menu-${id}`) menu.classList.add('hidden');
+            });
+            document.getElementById(`menu-${id}`).classList.toggle('hidden');
+        };
+
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('.menu-container')) {
+                document.querySelectorAll('.meatball-menu').forEach(m => m.classList.add('hidden'));
+            }
+        });
+
+        window.editAssetItem = (id) => {
+            const item = globalAssets.find(a => a.id === id);
+            if(!item) return;
+
+            document.getElementById("edit-id").value = item.id;
+            document.getElementById("assetTarget").value = item.target || 'pitch_deck';
+            document.getElementById("assetOrder").value = item.order || 1;
+            document.getElementById("assetTitle").value = item.title || '';
+            document.getElementById("assetSubtitle").value = item.subtitle || '';
+            document.getElementById("assetDesc").value = item.desc || '';
+            document.getElementById("assetUrl").value = item.url || '';
+
+            toggleOrderField();
+            document.getElementById("form-title").innerHTML = "Edit Active Asset";
+            document.getElementById("submitBtn").innerHTML = `<i data-lucide="save" class="w-4 h-4"></i> Update Active Link`;
+            document.getElementById("submitBtn").classList.replace("bg-[#111827]", "bg-[#7C3AED]");
+            document.getElementById("cancel-edit-btn").classList.remove("hidden");
+            
+            document.querySelectorAll('.meatball-menu').forEach(m => m.classList.add('hidden'));
+            lucide.createIcons();
+        };
+
+        window.cancelEdit = () => {
+            document.getElementById("assetForm").reset();
+            document.getElementById("edit-id").value = "";
+            toggleOrderField();
+            document.getElementById("form-title").innerHTML = "Transmit New Asset";
+            document.getElementById("submitBtn").innerHTML = `<i data-lucide="send" class="w-4 h-4"></i> Deploy to Live Portal`;
+            document.getElementById("submitBtn").classList.replace("bg-[#7C3AED]", "bg-[#111827]");
+            document.getElementById("cancel-edit-btn").classList.add("hidden");
+            lucide.createIcons();
+        };
+
+        window.deleteAssetItem = async (id) => {
+            if (!currentUser) return;
+            try {
+                const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'timeless_assets', id);
+                await deleteDoc(docRef);
+                showToast("Asset purged from system");
+            } catch (error) {
+                showToast("Failed to delete", "error");
+            }
+        };
+
+        // Preview Logic
+        window.previewAssetItem = (id) => {
+            const item = globalAssets.find(a => a.id === id);
+            if(!item) return;
+
+            const modal = document.getElementById("previewModal");
+            const inner = document.getElementById("previewModalInner");
+            
+            const targetLabels = {
+                'pitch_deck': 'Presentation Deck Slide',
+                'anatomy_primary': 'Grid Anatomy: Primary',
+                'anatomy_logotype': 'Grid Anatomy: Logo',
+                'sandbox_default': 'Hardware Sandbox'
+            };
+
+            document.getElementById("previewImage").src = item.url;
+            document.getElementById("previewTag").textContent = `Destination: ${targetLabels[item.target] || 'Slide Deck'}`;
+            document.getElementById("previewTitle").textContent = item.title;
+            document.getElementById("previewDesc").textContent = item.desc || item.subtitle;
+
+            modal.classList.remove("hidden");
+            setTimeout(() => {
+                modal.classList.remove("opacity-0");
+                inner.classList.remove("scale-95");
+            }, 10);
+            
+            document.querySelectorAll('.meatball-menu').forEach(m => m.classList.add('hidden'));
+        };
+
+        window.closePreview = () => {
+            const modal = document.getElementById("previewModal");
+            const inner = document.getElementById("previewModalInner");
+            modal.classList.add("opacity-0");
+            inner.classList.add("scale-95");
+            setTimeout(() => modal.classList.add("hidden"), 300);
+        };
+
+        // ------------------------------------------------------------------
+        // Render Functions
+        // ------------------------------------------------------------------
+        function renderAssets(itemsArray) {
+            const grid = document.getElementById("assetsGrid");
+            document.getElementById("assetCounter").textContent = `${itemsArray.length} Active Links`;
+            grid.innerHTML = "";
+
+            if(itemsArray.length === 0) {
+                grid.innerHTML = `<div class="col-span-full border border-dashed border-slate-200 rounded-2xl p-12 text-center text-slate-400 bg-slate-50"><i data-lucide="inbox" class="w-8 h-8 mx-auto mb-2 opacity-50"></i>No broadcast assets found.</div>`;
+                lucide.createIcons();
+                return;
+            }
+
+            const targetLabels = {
+                'pitch_deck': { label: 'Slide Deck', color: 'bg-indigo-50 text-indigo-700 border-indigo-200' },
+                'anatomy_primary': { label: 'Grid: Primary Logo', color: 'bg-amber-50 text-amber-700 border-amber-200' },
+                'anatomy_logotype': { label: 'Grid: Logotype', color: 'bg-amber-50 text-amber-700 border-amber-200' },
+                'sandbox_default': { label: 'Sandbox Mockup', color: 'bg-emerald-50 text-emerald-700 border-emerald-200' }
+            };
+
+            itemsArray.forEach(item => {
+                const card = document.createElement("div");
+                card.className = "bg-white border border-slate-200 rounded-xl p-4 flex flex-col group relative shadow-sm hover:shadow-md transition-shadow";
+                
+                let targetInfo = targetLabels[item.target] || targetLabels['pitch_deck'];
+                let orderBadge = item.target === 'pitch_deck' ? `<span class="bg-slate-800 text-white text-[10px] font-bold px-1.5 py-0.5 rounded ml-2">#${item.order || 999}</span>` : '';
+
+                card.innerHTML = `
+                    <div class="flex items-start justify-between mb-3 z-10">
+                        <div class="flex items-center">
+                            <span class="text-[9px] font-bold uppercase tracking-wider px-2 py-1 rounded border ${targetInfo.color}">
+                                ${targetInfo.label}
+                            </span>
+                            ${orderBadge}
+                        </div>
+                        
+                        <div class="relative menu-container">
+                            <button onclick="toggleMenu('${item.id}')" class="text-slate-400 hover:text-slate-900 p-1">
+                                <i data-lucide="more-horizontal" class="w-4 h-4"></i>
+                            </button>
+                            <div id="menu-${item.id}" class="meatball-menu hidden absolute right-0 top-full mt-1 w-32 bg-white rounded-lg shadow-xl border border-slate-100 overflow-hidden z-50">
+                                <button onclick="previewAssetItem('${item.id}')" class="w-full text-left px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 flex items-center gap-2"><i data-lucide="maximize" class="w-3 h-3"></i> Preview</button>
+                                <button onclick="editAssetItem('${item.id}')" class="w-full text-left px-4 py-2 text-xs font-medium text-[#7C3AED] hover:bg-indigo-50 flex items-center gap-2 border-t border-slate-100"><i data-lucide="edit-3" class="w-3 h-3"></i> Edit</button>
+                                <button onclick="deleteAssetItem('${item.id}')" class="w-full text-left px-4 py-2 text-xs font-medium text-red-600 hover:bg-red-50 flex items-center gap-2 border-t border-slate-100"><i data-lucide="trash-2" class="w-3 h-3"></i> Delete</button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <h4 class="text-sm font-bold text-slate-900 truncate">${item.title}</h4>
+                        <p class="text-[10px] font-mono text-slate-500 truncate mt-1 border-b border-slate-100 pb-2">${item.url}</p>
+                    </div>
+
+                    <div class="mt-3 w-full h-32 rounded-lg bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAiIGhlaWdodD0iMjAiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGNpcmNsZSBjeD0iMiIgY3k9IjIiIHI9IjEiIGZpbGw9InJnYmEoMCwwLDAsMC4wNSkiLz48L3N2Zz4=')] border border-slate-200 overflow-hidden relative flex items-center justify-center cursor-pointer group/img" onclick="previewAssetItem('${item.id}')">
+                        <img src="${item.url}" class="w-full h-full object-contain backdrop-blur-sm transition-transform duration-500 group-hover/img:scale-105" onerror="this.src='https://placehold.co/600x400/f1f5f9/cbd5e1?text=Bad+Link'">
+                        <div class="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover/img:opacity-100 transition-opacity">
+                            <i data-lucide="zoom-in" class="w-6 h-6 text-white"></i>
+                        </div>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+            lucide.createIcons();
+        }
+
+        function renderFeedback(feedbacks) {
+            const list = document.getElementById("feedback-list-admin");
+            const badge = document.getElementById("nav-feedback-count");
+            
+            if(feedbacks.length > 0) {
+                badge.classList.remove('hidden');
+                badge.textContent = feedbacks.length;
+            } else {
+                badge.classList.add('hidden');
+            }
+
+            if (feedbacks.length === 0) {
+                list.innerHTML = `<div class="px-6 py-8 text-center text-sm text-slate-400">No feedback entries recorded yet.</div>`;
+                return;
+            }
+
+            list.innerHTML = feedbacks.map(f => {
+                let statusBadge = '';
+                if (f.status === 'approved') statusBadge = '<span class="text-[10px] font-bold uppercase tracking-wider text-emerald-600 bg-emerald-50 border border-emerald-100 px-2 py-0.5 rounded">Approved</span>';
+                else if (f.status === 'revision') statusBadge = '<span class="text-[10px] font-bold uppercase tracking-wider text-amber-600 bg-amber-50 border border-amber-100 px-2 py-0.5 rounded">Revision</span>';
+                else statusBadge = '<span class="text-[10px] font-bold uppercase tracking-wider text-red-600 bg-red-50 border border-red-100 px-2 py-0.5 rounded">Withheld</span>';
+
+                return `
+                    <div class="px-6 py-4 flex grid grid-cols-12 gap-4 items-start hover:bg-slate-50 transition-colors">
+                        <div class="col-span-3">
+                            <p class="text-sm font-bold text-slate-900">${f.name || 'Unknown'}</p>
+                        </div>
+                        <div class="col-span-2">
+                            ${statusBadge}
+                        </div>
+                        <div class="col-span-5">
+                            <p class="text-sm text-slate-600">"${f.text}"</p>
+                        </div>
+                        <div class="col-span-2 text-right">
+                            <p class="text-xs text-slate-400 font-mono">${f.date}</p>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+    </script>
+</body>
+</html>

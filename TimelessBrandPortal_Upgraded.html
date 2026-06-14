@@ -1,0 +1,1323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TIMELESS | Brand Portal — Live Sync</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Syne:wght@400;600;800&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'], display: ['Syne', 'sans-serif'] },
+                    colors: { 
+                        brand: { 
+                            purple: '#7C3AED', 
+                            deep: '#4C1D95', 
+                            light: '#F5F3FF', 
+                            surface: '#FAFAFA', 
+                            border: '#E5E7EB', 
+                            ink: '#111827', 
+                            muted: '#6B7280' 
+                        },
+                        dark: {
+                            bg: '#0F0F0F',
+                            surface: '#1A1A1A',
+                            border: '#2D2D2D',
+                            text: '#F5F5F5',
+                            muted: '#A0A0A0',
+                            obsidian: '#1C1C2E'
+                        }
+                    },
+                    animation: { 
+                        'fade-in': 'fadeIn 0.6s ease', 
+                        'slide-up': 'slideUp 0.6s ease', 
+                        'float': 'float 6s ease-in-out infinite',
+                        'float-delayed': 'float 6s ease-in-out 1.5s infinite',
+                        'fade-slow': 'fadeIn 0.45s cubic-bezier(0.2, 0.9, 0.4, 1.1)',
+                        'skeleton-pulse': 'skeletonPulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'stagger-in': 'staggerIn 0.5s ease forwards'
+                    },
+                    keyframes: { 
+                        fadeIn: { '0%': { opacity: '0' }, '100%': { opacity: '1' } }, 
+                        slideUp: { '0%': { opacity: '0', transform: 'translateY(16px)' }, '100%': { opacity: '1', transform: 'translateY(0)' } }, 
+                        float: { '0%,100%': { transform: 'translateY(0px)' }, '50%': { transform: 'translateY(-20px)' } },
+                        skeletonPulse: { '0%, 100%': { opacity: '1' }, '50%': { opacity: '0.5' } },
+                        staggerIn: { '0%': { opacity: '0', transform: 'translateY(10px)' }, '100%': { opacity: '1', transform: 'translateY(0)' } }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        :root {
+            --theme-bg: #FFFFFF;
+            --theme-surface: #FAFAFA;
+            --theme-border: #E5E7EB;
+            --theme-text: #111827;
+            --theme-muted: #6B7280;
+            --theme-accent: #7C3AED;
+        }
+
+        html.dark-mode {
+            --theme-bg: #0F0F0F;
+            --theme-surface: #1A1A1A;
+            --theme-border: #2D2D2D;
+            --theme-text: #F5F5F5;
+            --theme-muted: #A0A0A0;
+            --theme-accent: #9F7AEA;
+        }
+
+        body {
+            background-color: var(--theme-bg);
+            color: var(--theme-text);
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+
+        ::selection { background: var(--theme-accent); color: white; }
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-thumb { background: var(--theme-border); border-radius: 8px; }
+        ::-webkit-scrollbar-track { background: var(--theme-surface); }
+
+        .tab-content { display: none; opacity: 0; transition: opacity 0.4s ease; }
+        .tab-content.active { display: block; opacity: 1; }
+        
+        .editorial-grid { 
+            background-size: 20px 20px; 
+            background-image: linear-gradient(to right, rgba(0,0,0,0.03) 1px, transparent 1px), linear-gradient(to bottom, rgba(0,0,0,0.03) 1px, transparent 1px); 
+        }
+        
+        html.dark-mode .editorial-grid {
+            background-image: linear-gradient(to right, rgba(255,255,255,0.05) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.05) 1px, transparent 1px);
+        }
+
+        .minimal-input { 
+            border: none; 
+            border-bottom: 1px solid var(--theme-border); 
+            background: transparent; 
+            color: var(--theme-text);
+            padding: 0.6rem 0; 
+            transition: all 0.2s; 
+        }
+        .minimal-input:focus { 
+            outline: none; 
+            border-bottom-color: var(--theme-accent); 
+        }
+        
+        .toast-message { 
+            position: fixed; 
+            bottom: 24px; 
+            right: 24px; 
+            z-index: 200; 
+            background: var(--theme-text); 
+            color: var(--theme-bg);
+            padding: 10px 18px; 
+            border-radius: 40px; 
+            font-size: 13px; 
+            font-weight: 500; 
+            backdrop-filter: blur(8px); 
+            box-shadow: 0 8px 20px rgba(0,0,0,0.1); 
+            display: flex; 
+            align-items: center; 
+            gap: 8px; 
+            animation: fadeSlide 0.3s ease; 
+            pointer-events: none; 
+        }
+        @keyframes fadeSlide { 
+            from { opacity: 0; transform: translateX(20px); } 
+            to { opacity: 1; transform: translateX(0); } 
+        }
+        
+        /* Enhanced smooth slide transition */
+        .slide-transition-wrapper {
+            transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+            opacity: 1;
+            transform: translateX(0);
+        }
+        .slide-transition-wrapper.fade-out {
+            opacity: 0;
+            transform: translateX(20px);
+        }
+        .slide-transition-wrapper.prepare-in {
+            opacity: 0;
+            transform: translateX(-20px);
+            transition: none;
+        }
+        
+        /* Smooth float animation */
+        .mockup-float {
+            animation: float 6s ease-in-out infinite;
+        }
+        .mockup-float-delayed {
+            animation: float 6s ease-in-out 2s infinite;
+        }
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-15px); }
+        }
+
+        /* Skeleton Loader Styles */
+        .skeleton {
+            background: linear-gradient(90deg, var(--theme-surface) 25%, var(--theme-border) 50%, var(--theme-surface) 75%);
+            background-size: 200% 100%;
+            animation: skeleton-pulse 2s infinite;
+            border-radius: 4px;
+        }
+
+        /* Micro-interaction: Staggered Entry */
+        .stagger-item {
+            animation: staggerIn 0.5s ease forwards;
+        }
+        .stagger-item:nth-child(1) { animation-delay: 0.1s; }
+        .stagger-item:nth-child(2) { animation-delay: 0.2s; }
+        .stagger-item:nth-child(3) { animation-delay: 0.3s; }
+        .stagger-item:nth-child(4) { animation-delay: 0.4s; }
+        .stagger-item:nth-child(5) { animation-delay: 0.5s; }
+
+        /* Parallax effect on scroll */
+        .parallax-item {
+            transition: transform 0.3s ease;
+        }
+
+        /* Theme toggle button */
+        .theme-toggle {
+            cursor: pointer;
+            transition: transform 0.3s ease, background-color 0.3s ease;
+            border-radius: 8px;
+            padding: 6px 12px;
+            background-color: var(--theme-surface);
+            border: 1px solid var(--theme-border);
+        }
+
+        .theme-toggle:hover {
+            transform: scale(1.05);
+            background-color: var(--theme-border);
+        }
+
+        /* Enhanced border styling for dark mode */
+        .border {
+            border-color: var(--theme-border) !important;
+        }
+
+        /* Background styling for dark mode */
+        .bg-white {
+            background-color: var(--theme-bg) !important;
+        }
+
+        .bg-brand-surface {
+            background-color: var(--theme-surface) !important;
+        }
+
+        /* Text color styling */
+        .text-brand-ink {
+            color: var(--theme-text) !important;
+        }
+
+        .text-brand-muted {
+            color: var(--theme-muted) !important;
+        }
+
+        /* Header styling */
+        header {
+            background-color: var(--theme-bg) !important;
+            border-color: var(--theme-border) !important;
+            backdrop-filter: blur(10px);
+        }
+
+        /* Micro-interaction: Button hover effects */
+        button {
+            transition: all 0.2s ease;
+        }
+
+        button:hover {
+            transform: translateY(-1px);
+        }
+
+        /* Parallax grid effect */
+        .editorial-grid {
+            perspective: 1000px;
+        }
+
+        /* Loading skeleton for slide content */
+        .slide-skeleton {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .skeleton-line {
+            height: 12px;
+            width: 100%;
+            border-radius: 4px;
+        }
+
+        .skeleton-line.short {
+            width: 60%;
+        }
+
+        .skeleton-image {
+            width: 100%;
+            height: 300px;
+            border-radius: 8px;
+        }
+
+        /* Improved contrast for dark mode */
+        html.dark-mode .tab-btn {
+            color: var(--theme-muted);
+        }
+
+        html.dark-mode .tab-btn.active {
+            color: var(--theme-text);
+        }
+
+        /* Smooth transitions for all elements */
+        * {
+            transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease;
+        }
+
+        /* Prevent transition on transform */
+        .slide-transition-wrapper,
+        .mockup-float,
+        .mockup-float-delayed {
+            transition: opacity 0.5s cubic-bezier(0.4, 0, 0.2, 1), transform 0.5s cubic-bezier(0.4, 0, 0.2, 1) !important;
+        }
+
+        /* PHASE 2: Download Center Styles */
+        .asset-card {
+            border: 1px solid var(--theme-border);
+            border-radius: 8px;
+            padding: 16px;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .asset-card:hover {
+            border-color: var(--theme-accent);
+            box-shadow: 0 4px 12px rgba(124, 58, 237, 0.1);
+            transform: translateY(-2px);
+        }
+
+        /* PHASE 2: Palette System Styles */
+        .color-card {
+            border-radius: 12px;
+            padding: 16px;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .color-card:hover {
+            transform: scale(1.05);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+        }
+
+        .color-card .color-swatch {
+            width: 100%;
+            height: 80px;
+            border-radius: 8px;
+            margin-bottom: 12px;
+            transition: all 0.3s ease;
+        }
+
+        .color-info {
+            font-size: 12px;
+            font-weight: 500;
+            margin-bottom: 8px;
+        }
+
+        .copy-button {
+            background-color: var(--theme-surface);
+            border: 1px solid var(--theme-border);
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 11px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .copy-button:hover {
+            background-color: var(--theme-border);
+            transform: scale(1.05);
+        }
+
+        .contrast-badge {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 10px;
+            font-weight: 600;
+            margin-top: 8px;
+        }
+
+        .contrast-pass {
+            background-color: rgba(34, 197, 94, 0.1);
+            color: #22c55e;
+        }
+
+        .contrast-fail {
+            background-color: rgba(239, 68, 68, 0.1);
+            color: #ef4444;
+        }
+
+        /* PHASE 2: Download Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 300;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(4px);
+        }
+
+        .modal.active {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-content {
+            background-color: var(--theme-bg);
+            padding: 32px;
+            border-radius: 12px;
+            max-width: 500px;
+            width: 90%;
+            border: 1px solid var(--theme-border);
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+
+        .modal-close {
+            float: right;
+            font-size: 24px;
+            font-weight: bold;
+            cursor: pointer;
+            color: var(--theme-muted);
+            transition: color 0.2s ease;
+        }
+
+        .modal-close:hover {
+            color: var(--theme-text);
+        }
+
+        .download-options {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-top: 16px;
+        }
+
+        .download-btn {
+            padding: 12px 16px;
+            border: 1px solid var(--theme-border);
+            background-color: var(--theme-surface);
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 500;
+            transition: all 0.2s ease;
+        }
+
+        .download-btn:hover {
+            background-color: var(--theme-accent);
+            color: white;
+            border-color: var(--theme-accent);
+        }
+
+        /* PHASE 2: Enhanced Typography Tester */
+        .typography-controls {
+            display: grid;
+            gap: 16px;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .control-label {
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--theme-muted);
+        }
+
+        .slider-container {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .slider-container input[type="range"] {
+            flex: 1;
+        }
+
+        .slider-value {
+            min-width: 50px;
+            text-align: right;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--theme-accent);
+        }
+
+        .preview-box {
+            background-color: var(--theme-surface);
+            border: 1px solid var(--theme-border);
+            border-radius: 8px;
+            padding: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 200px;
+            transition: all 0.3s ease;
+        }
+
+        /* PHASE 2: Asset Grid */
+        .asset-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 16px;
+            margin-top: 16px;
+        }
+
+        .palette-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+            gap: 16px;
+            margin-top: 16px;
+        }
+
+        /* PHASE 3: Spatial Annotations Styles */
+        .annotation-canvas {
+            position: relative;
+            border: 2px dashed var(--theme-border);
+            border-radius: 8px;
+            transition: all 0.3s ease;
+        }
+
+        .annotation-canvas.comment-mode {
+            border-color: var(--theme-accent);
+            background-color: var(--theme-surface);
+        }
+
+        .annotation-pin {
+            position: absolute;
+            width: 32px;
+            height: 32px;
+            background-color: var(--theme-accent);
+            border: 2px solid white;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            font-weight: bold;
+            color: white;
+            box-shadow: 0 4px 12px rgba(124, 58, 237, 0.3);
+            transition: all 0.2s ease;
+            z-index: 10;
+        }
+
+        .annotation-pin:hover {
+            transform: scale(1.1);
+            box-shadow: 0 6px 16px rgba(124, 58, 237, 0.5);
+        }
+
+        .annotation-popup {
+            position: absolute;
+            background-color: var(--theme-bg);
+            border: 1px solid var(--theme-border);
+            border-radius: 8px;
+            padding: 12px;
+            min-width: 200px;
+            max-width: 300px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+            z-index: 20;
+            animation: popupIn 0.2s ease;
+        }
+
+        @keyframes popupIn {
+            from { opacity: 0; transform: scale(0.9); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        .annotation-popup .close-btn {
+            float: right;
+            cursor: pointer;
+            color: var(--theme-muted);
+            font-weight: bold;
+        }
+
+        .annotation-popup .close-btn:hover {
+            color: var(--theme-text);
+        }
+
+        .annotation-content {
+            font-size: 12px;
+            margin-top: 8px;
+            line-height: 1.5;
+        }
+
+        .annotation-author {
+            font-size: 11px;
+            color: var(--theme-muted);
+            margin-top: 8px;
+            padding-top: 8px;
+            border-top: 1px solid var(--theme-border);
+        }
+
+        /* PHASE 3: Decision Analytics Dashboard */
+        .analytics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+            margin-top: 16px;
+        }
+
+        .stat-card {
+            border: 1px solid var(--theme-border);
+            border-radius: 8px;
+            padding: 20px;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        .stat-card:hover {
+            border-color: var(--theme-accent);
+            box-shadow: 0 4px 12px rgba(124, 58, 237, 0.1);
+        }
+
+        .stat-number {
+            font-size: 32px;
+            font-weight: bold;
+            color: var(--theme-accent);
+            margin-bottom: 8px;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: var(--theme-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .approval-timeline {
+            margin-top: 20px;
+            position: relative;
+            padding-left: 30px;
+        }
+
+        .timeline-item {
+            position: relative;
+            padding-bottom: 20px;
+            border-left: 2px solid var(--theme-border);
+            padding-left: 20px;
+            margin-left: -30px;
+        }
+
+        .timeline-item:last-child {
+            border-left: none;
+        }
+
+        .timeline-dot {
+            position: absolute;
+            left: -8px;
+            top: 0;
+            width: 14px;
+            height: 14px;
+            background-color: var(--theme-accent);
+            border: 2px solid var(--theme-bg);
+            border-radius: 50%;
+        }
+
+        .timeline-item.approved .timeline-dot {
+            background-color: #22c55e;
+        }
+
+        .timeline-item.revision .timeline-dot {
+            background-color: #f59e0b;
+        }
+
+        .timeline-item.withheld .timeline-dot {
+            background-color: #ef4444;
+        }
+
+        .timeline-content {
+            font-size: 13px;
+        }
+
+        .timeline-date {
+            font-size: 11px;
+            color: var(--theme-muted);
+        }
+
+        /* PHASE 3: Export Button */
+        .export-button {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 16px;
+            background-color: var(--theme-accent);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .export-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(124, 58, 237, 0.3);
+        }
+    </style>
+</head>
+<body class="bg-white text-brand-ink font-sans antialiased">
+
+    <header class="sticky top-0 z-50 bg-white/90 backdrop-blur-md border-b border-brand-border px-6 py-4">
+        <div class="max-w-[1400px] mx-auto flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div class="flex items-center gap-4">
+                <div class="w-8 h-8 bg-brand-ink flex items-center justify-center"><svg viewBox="0 0 100 100" class="w-4 h-4 text-white" fill="currentColor"><path d="M50 25 L75 50 L50 75 L25 50 Z"/></svg></div>
+                <div class="flex items-baseline gap-3">
+                    <h1 class="font-display font-semibold text-lg tracking-tight uppercase">Timeless</h1>
+                    <span class="text-[10px] tracking-[0.2em] font-mono text-brand-muted uppercase">Portal</span>
+                    <div class="flex items-center gap-1 ml-2"><span id="sync-dot" class="w-1.5 h-1.5 rounded-full bg-gray-300"></span><span id="sync-text" class="text-[9px] font-mono text-brand-muted">Connecting</span></div>
+                </div>
+            </div>
+            <div class="flex items-center gap-4">
+                <nav class="flex gap-5 text-sm font-medium overflow-x-auto">
+                    <button onclick="switchTab('presentation')" id="btn-presentation" class="tab-btn relative pb-1 text-brand-ink whitespace-nowrap">Presentation<span class="tab-indicator absolute bottom-0 left-0 w-full h-[1px] bg-brand-ink scale-x-100 transition-transform"></span></button>
+                    <button onclick="switchTab('anatomy')" id="btn-anatomy" class="tab-btn relative pb-1 text-brand-muted whitespace-nowrap">Anatomy<span class="tab-indicator absolute bottom-0 left-0 w-full h-[1px] bg-brand-ink scale-x-0 transition-transform"></span></button>
+                    <button onclick="switchTab('sandbox')" id="btn-sandbox" class="tab-btn relative pb-1 text-brand-muted whitespace-nowrap">Sandbox<span class="tab-indicator absolute bottom-0 left-0 w-full h-[1px] bg-brand-ink scale-x-0 transition-transform"></span></button>
+                    <button onclick="switchTab('guidelines')" id="btn-guidelines" class="tab-btn relative pb-1 text-brand-muted whitespace-nowrap">Guidelines<span class="tab-indicator absolute bottom-0 left-0 w-full h-[1px] bg-brand-ink scale-x-0 transition-transform"></span></button>
+                    <button onclick="switchTab('annotations')" id="btn-annotations" class="tab-btn relative pb-1 text-brand-muted whitespace-nowrap">Annotations<span class="tab-indicator absolute bottom-0 left-0 w-full h-[1px] bg-brand-ink scale-x-0 transition-transform"></span></button>
+                <button onclick="switchTab('analytics')" id="btn-analytics" class="tab-btn relative pb-1 text-brand-muted whitespace-nowrap">Analytics<span class="tab-indicator absolute bottom-0 left-0 w-full h-[1px] bg-brand-ink scale-x-0 transition-transform"></span></button>
+                <button onclick="switchTab('feedback')" id="btn-feedback" class="tab-btn relative pb-1 text-brand-muted whitespace-nowrap">Approval<span class="tab-indicator absolute bottom-0 left-0 w-full h-[1px] bg-brand-ink scale-x-0 transition-transform"></span></button>
+                </nav>
+                <!-- PHASE 1: Theme Toggle Button -->
+                <button id="themeToggle" class="theme-toggle" onclick="toggleTheme()" title="Toggle Dark Mode">
+                    <i id="themeIcon" data-lucide="moon" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-[1400px] mx-auto px-6 py-12 md:py-20 relative">
+        <!-- PRESENTATION SLIDES (with smooth transitions) -->
+        <section id="tab-presentation" class="tab-content active">
+            <div class="flex flex-wrap justify-between items-end mb-10 gap-4 stagger-item">
+                <div><p class="text-[10px] font-mono tracking-widest text-brand-muted">Phase 01 / Identity Deck</p><h2 class="text-4xl md:text-5xl font-display font-semibold tracking-tighter">Visual Architecture.</h2></div>
+                <div class="flex gap-3 items-center"><span class="text-[10px] font-mono">Slide <span id="slide-current">1</span> / <span id="slide-total">0</span></span>
+                <button onclick="prevSlide()" class="w-9 h-9 border border-brand-border hover:border-brand-ink transition-all"><i data-lucide="arrow-left" class="w-4 h-4"></i></button>
+                <button onclick="nextSlide()" class="w-9 h-9 bg-brand-ink text-white hover:bg-brand-purple transition-all"><i data-lucide="arrow-right" class="w-4 h-4"></i></button></div>
+            </div>
+            <!-- Slide wrapper with enhanced transition -->
+            <div id="slideWrapper" class="slide-transition-wrapper">
+                <div class="grid md:grid-cols-12 border border-brand-border bg-white min-h-[550px]">
+                    <div class="md:col-span-7 bg-brand-surface flex items-center justify-center p-8 border-r border-brand-border editorial-grid cursor-zoom-in relative group" onclick="openFullscreenImage(document.getElementById('slide-image').src)">
+                        <div class="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition"><div class="bg-black/60 rounded-full p-2"><i data-lucide="maximize-2" class="w-5 h-5 text-white"></i></div></div>
+                        <!-- PHASE 1: Skeleton Loader for Slide Image -->
+                        <div id="slideImageSkeleton" class="skeleton skeleton-image absolute inset-8"></div>
+                        <img id="slide-image" class="max-h-[450px] object-contain transition-all duration-500 relative z-10" src="https://placehold.co/1000x700/fafafa/111827?text=Timeless" alt="slide" onload="document.getElementById('slideImageSkeleton').style.display='none'">
+                    </div>
+                    <div class="md:col-span-5 p-8 md:p-10 flex flex-col justify-center">
+                        <span id="slide-subtitle" class="text-[10px] font-mono text-brand-purple uppercase tracking-wider">Executive Summary</span>
+                        <h3 id="slide-title" class="text-3xl font-display font-semibold mt-2">The Timeless Vision</h3>
+                        <p id="slide-desc" class="text-brand-muted text-sm mt-4 leading-relaxed">Premium digital identity with precision and clarity.</p>
+                        <div class="mt-8 pt-6 border-t border-brand-border"><h4 class="text-[10px] font-mono uppercase">Core tenets</h4><ul id="slide-bullets" class="mt-3 space-y-2 text-sm"></ul></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ANATOMY -->
+        <section id="tab-anatomy" class="tab-content">
+            <div class="mb-10 stagger-item"><p class="text-[10px] font-mono text-brand-muted">Phase 02 / Construction</p><h2 class="text-4xl md:text-5xl font-display font-semibold">Brand Anatomy.</h2></div>
+            <div class="grid md:grid-cols-2 gap-8">
+                <div class="border border-brand-border bg-white p-8 stagger-item">
+                    <div class="flex justify-between items-start"><h3 class="font-display text-2xl">Symbol Geometry</h3><span class="text-[10px] font-mono border px-2 py-1">Dynamic</span></div>
+                    <div class="relative aspect-square w-full max-w-xs mx-auto my-8 bg-brand-surface border editorial-grid flex items-center justify-center">
+                        <!-- PHASE 1: Skeleton Loader for Symbol -->
+                        <div id="symbolSkeleton" class="skeleton absolute inset-0 rounded-lg"></div>
+                        <img id="anatomy-symbol-img" class="w-28 h-28 object-contain transition-all duration-500 relative z-10" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23111827'/%3E%3Cpolygon points='50,25 75,50 50,75 25,50' fill='white'/%3E%3C/svg%3E" alt="symbol" onload="document.getElementById('symbolSkeleton').style.display='none'">
+                    </div>
+                    <p class="text-sm text-brand-muted">Central icon, dynamically synced from admin asset with target "anatomy_primary".</p>
+                </div>
+                <div class="border border-brand-border bg-white p-8 stagger-item">
+                    <div class="flex justify-between items-start"><h3 class="font-display text-2xl">Logotype Mark</h3><div class="flex gap-1" id="logotype-filter-group"><button onclick="applyLogoFilter('original')" class="w-6 h-6 rounded-full bg-brand-ink border"></button><button onclick="applyLogoFilter('grayscale')" class="w-6 h-6 rounded-full bg-gray-400 border"></button><button onclick="applyLogoFilter('invert')" class="w-6 h-6 rounded-full bg-white border"></button></div></div>
+                    <div class="relative bg-brand-surface border p-8 flex items-center justify-center min-h-[220px] mt-6">
+                        <!-- PHASE 1: Skeleton Loader for Logotype -->
+                        <div id="logotypeSkeleton" class="skeleton absolute inset-0 rounded-lg"></div>
+                        <div id="logotype-container" class="w-full text-center relative z-10"><span id="logotype-text" class="font-display font-bold text-5xl md:text-6xl tracking-tighter text-brand-ink">TIMELESS</span><img id="logotype-image" class="max-h-24 mx-auto hidden object-contain" alt="custom logo" onload="document.getElementById('logotypeSkeleton').style.display='none'"></div>
+                    </div>
+                    <p class="text-sm text-brand-muted mt-6">Live asset from target "anatomy_logotype" (image overrides text).</p>
+                </div>
+            </div>
+            <div class="text-right mt-4"><button onclick="toggleAnatomyGrid()" class="text-[10px] font-mono underline">Toggle Blueprint Overlay</button></div>
+        </section>
+
+        <!-- SANDBOX (mockups with floating animation) -->
+        <section id="tab-sandbox" class="tab-content">
+            <div class="flex flex-wrap justify-between items-center mb-10 stagger-item"><div><p class="text-[10px] font-mono">Phase 03 / Context</p><h2 class="text-4xl font-display font-semibold">Environmental Sandbox.</h2></div><div class="flex gap-1 border p-1 bg-brand-surface"><button onclick="setDevice('desktop')" id="dev-desktop" class="px-6 py-2 text-xs font-mono bg-white border shadow-sm">Desktop</button><button onclick="setDevice('mobile')" id="dev-mobile" class="px-6 py-2 text-xs font-mono">Mobile</button></div></div>
+            <div class="grid lg:grid-cols-12 gap-8">
+                <div class="lg:col-span-4 border bg-white p-6 stagger-item"><h3 class="text-xs font-mono mb-4">Media Source</h3><div class="flex gap-3 mb-5"><button onclick="setMediaType('image')" id="mediaImgBtn" class="text-sm border-b-2 border-brand-ink">Image URL</button><button onclick="setMediaType('video')" id="mediaVidBtn" class="text-sm text-brand-muted">YouTube embed</button></div>
+                <div id="imagePanel"><label class="border-dashed border-2 p-5 block text-center cursor-pointer"><i data-lucide="image" class="mx-auto mb-2"></i><span class="text-xs">Paste image link</span><input type="text" id="customImageUrl" placeholder="https://...jpg/png" class="minimal-input w-full text-sm mt-2"><button onclick="applyCustomImage()" class="mt-3 w-full bg-brand-ink text-white text-xs py-2">Apply to mockup</button></label></div>
+                <div id="videoPanel" class="hidden"><input type="text" id="videoEmbedUrl" placeholder="YouTube URL or embed link" class="minimal-input w-full"><button onclick="applyCustomVideo()" class="mt-4 w-full bg-brand-ink text-white text-xs py-2">Render video</button></div></div>
+                <div class="lg:col-span-8 bg-brand-surface border p-8 flex justify-center min-h-[500px] stagger-item">
+                    <!-- Desktop frame with floating animation -->
+                    <div id="frame-desktop" class="w-full max-w-3xl transition-all mockup-float">
+                        <div class="border bg-white shadow-2xl p-1 relative group"><div class="absolute inset-0 bg-transparent z-10 flex items-center justify-center opacity-0 group-hover:opacity-100"><div class="bg-black/60 p-2 rounded-full cursor-pointer" onclick="openFullscreenMedia('desktop')"><i data-lucide="maximize-2" class="w-4 h-4 text-white"></i></div></div><div class="aspect-[16/10] overflow-hidden relative">
+                            <!-- PHASE 1: Skeleton Loader for Desktop Frame -->
+                            <div id="desktopSkeleton" class="skeleton absolute inset-0 z-0"></div>
+                            <img id="desktop-img" class="w-full h-full object-cover relative z-10" src="https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=800&auto=format" onload="document.getElementById('desktopSkeleton').style.display='none'"><iframe id="desktop-vid" class="hidden w-full h-full border-0"></iframe>
+                        </div></div><div class="w-1/3 h-1.5 bg-brand-border mx-auto rounded-b"></div>
+                    </div>
+                    <!-- Mobile frame with delayed floating animation -->
+                    <div id="frame-mobile" class="hidden max-w-[280px] mockup-float-delayed">
+                        <div class="border bg-white rounded-3xl p-2 relative group"><div class="absolute inset-0 z-10 flex items-center justify-center opacity-0 group-hover:opacity-100"><div class="bg-black/60 p-2 rounded-full cursor-pointer" onclick="openFullscreenMedia('mobile')"><i data-lucide="maximize-2" class="w-4 h-4 text-white"></i></div></div><div class="aspect-[9/19] rounded-2xl overflow-hidden relative">
+                            <!-- PHASE 1: Skeleton Loader for Mobile Frame -->
+                            <div id="mobileSkeleton" class="skeleton absolute inset-0 z-0 rounded-2xl"></div>
+                            <img id="mobile-img" class="w-full h-full object-cover relative z-10" src="https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=400&auto=format" onload="document.getElementById('mobileSkeleton').style.display='none'"><iframe id="mobile-vid" class="hidden w-full h-full border-0"></iframe>
+                        </div><div class="absolute top-0 left-1/2 -translate-x-1/2 w-28 h-4 bg-white rounded-b-xl border-x border-b"></div></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- GUIDELINES -->
+        <section id="tab-guidelines" class="tab-content">
+            <div class="stagger-item"><p class="text-[10px] font-mono">Phase 04 / System</p><h2 class="text-4xl font-display font-semibold">Design Guidelines.</h2></div>
+            
+            <!-- PHASE 2: Dynamic Download Center -->
+            <div class="mt-12 stagger-item">
+                <h3 class="text-2xl font-display font-semibold mb-6">Asset Library</h3>
+                <div class="asset-grid" id="assetGrid">
+                    <div class="asset-card" onclick="openDownloadModal('logo')">
+                        <div style="height: 80px; background: var(--theme-surface); border-radius: 8px; display: flex; align-items: center; justify-content: center; margin-bottom: 12px;"><i data-lucide="image" class="w-8 h-8"></i></div>
+                        <h4 class="text-sm font-semibold">Logo</h4>
+                        <p class="text-xs text-brand-muted mt-1">SVG, PNG, PDF</p>
+                    </div>
+                    <div class="asset-card" onclick="openDownloadModal('icons')">
+                        <div style="height: 80px; background: var(--theme-surface); border-radius: 8px; display: flex; align-items: center; justify-content: center; margin-bottom: 12px;"><i data-lucide="grid" class="w-8 h-8"></i></div>
+                        <h4 class="text-sm font-semibold">Icon Set</h4>
+                        <p class="text-xs text-brand-muted mt-1">SVG, PNG, Icon Font</p>
+                    </div>
+                    <div class="asset-card" onclick="openDownloadModal('fonts')">
+                        <div style="height: 80px; background: var(--theme-surface); border-radius: 8px; display: flex; align-items: center; justify-content: center; margin-bottom: 12px;"><i data-lucide="type" class="w-8 h-8"></i></div>
+                        <h4 class="text-sm font-semibold">Fonts</h4>
+                        <p class="text-xs text-brand-muted mt-1">OTF, TTF, WOFF2</p>
+                    </div>
+                    <div class="asset-card" onclick="openDownloadModal('guidelines')">
+                        <div style="height: 80px; background: var(--theme-surface); border-radius: 8px; display: flex; align-items: center; justify-content: center; margin-bottom: 12px;"><i data-lucide="file-text" class="w-8 h-8"></i></div>
+                        <h4 class="text-sm font-semibold">Guidelines</h4>
+                        <p class="text-xs text-brand-muted mt-1">PDF, Figma Link</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PHASE 2: Live Palette System -->
+            <div class="mt-12 stagger-item">
+                <h3 class="text-2xl font-display font-semibold mb-6">Color Palette</h3>
+                <div class="palette-grid" id="paletteGrid">
+                    <div class="color-card">
+                        <div class="color-swatch" style="background-color: #7C3AED;"></div>
+                        <div class="color-info">Brand Purple</div>
+                        <button class="copy-button" onclick="copyToClipboard('#7C3AED', 'HEX')">Copy HEX</button>
+                        <button class="copy-button" onclick="copyToClipboard('rgb(124, 58, 237)', 'RGB')">Copy RGB</button>
+                        <div class="contrast-badge contrast-pass">✓ WCAG AA</div>
+                    </div>
+                    <div class="color-card">
+                        <div class="color-swatch" style="background-color: #4C1D95;"></div>
+                        <div class="color-info">Deep Purple</div>
+                        <button class="copy-button" onclick="copyToClipboard('#4C1D95', 'HEX')">Copy HEX</button>
+                        <button class="copy-button" onclick="copyToClipboard('rgb(76, 29, 149)', 'RGB')">Copy RGB</button>
+                        <div class="contrast-badge contrast-pass">✓ WCAG AAA</div>
+                    </div>
+                    <div class="color-card">
+                        <div class="color-swatch" style="background-color: #F5F3FF;"></div>
+                        <div class="color-info">Light Purple</div>
+                        <button class="copy-button" onclick="copyToClipboard('#F5F3FF', 'HEX')">Copy HEX</button>
+                        <button class="copy-button" onclick="copyToClipboard('rgb(245, 243, 255)', 'RGB')">Copy RGB</button>
+                        <div class="contrast-badge contrast-pass">✓ WCAG AA</div>
+                    </div>
+                    <div class="color-card">
+                        <div class="color-swatch" style="background-color: #111827;"></div>
+                        <div class="color-info">Ink Black</div>
+                        <button class="copy-button" onclick="copyToClipboard('#111827', 'HEX')">Copy HEX</button>
+                        <button class="copy-button" onclick="copyToClipboard('rgb(17, 24, 39)', 'RGB')">Copy RGB</button>
+                        <div class="contrast-badge contrast-pass">✓ WCAG AAA</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PHASE 2: Enhanced Typography Tester -->
+            <div class="mt-12 border bg-white p-8 stagger-item">
+                <h3 class="text-2xl font-display font-semibold mb-8">Typography Sandbox</h3>
+                <div class="grid md:grid-cols-2 gap-8">
+                    <div class="typography-controls">
+                        <div class="control-group">
+                            <label class="control-label">Custom Text</label>
+                            <textarea id="typeText" rows="3" class="minimal-input w-full" placeholder="Enter your text here">Timeless precision</textarea>
+                        </div>
+                        <div class="control-group">
+                            <label class="control-label">Font Size</label>
+                            <div class="slider-container">
+                                <input type="range" id="fontSlider" min="20" max="100" value="56" class="w-full">
+                                <span id="sizeValue" class="slider-value">56px</span>
+                            </div>
+                        </div>
+                        <div class="control-group">
+                            <label class="control-label">Font Weight</label>
+                            <div class="slider-container">
+                                <input type="range" id="weightSlider" min="400" max="800" step="100" value="600" class="w-full">
+                                <span id="weightValue" class="slider-value">600</span>
+                            </div>
+                        </div>
+                        <div class="control-group">
+                            <label class="control-label">Letter Spacing</label>
+                            <div class="slider-container">
+                                <input type="range" id="letterSpacingSlider" min="-2" max="10" step="0.5" value="0" class="w-full">
+                                <span id="letterSpacingValue" class="slider-value">0px</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="preview-box">
+                        <p id="typePreview" class="font-display font-bold tracking-tight text-brand-ink" style="font-size:56px; font-weight: 600; letter-spacing: 0px; word-break: break-word;">Timeless precision</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- PHASE 3: Spatial Annotations Section -->
+        <section id="tab-annotations" class="tab-content hidden">
+            <div class="mb-10 stagger-item">
+                <p class="text-[10px] font-mono">Phase 03 / Collaboration</p>
+                <h2 class="text-4xl font-display font-semibold">Spatial Annotations.</h2>
+                <p class="text-sm text-brand-muted mt-2">Pin feedback directly onto mockups for precise, context-aware revisions.</p>
+            </div>
+            <div class="grid lg:grid-cols-3 gap-8 stagger-item">
+                <div class="lg:col-span-2">
+                    <div class="annotation-canvas" id="annotationCanvas" style="min-height: 400px; background: linear-gradient(135deg, var(--theme-surface) 0%, var(--theme-bg) 100%);">
+                        <img id="annotationImage" src="https://images.unsplash.com/photo-1497215728101-856f4ea42174?w=800&auto=format" style="width: 100%; height: 100%; object-fit: cover; border-radius: 6px;" alt="Annotation canvas">
+                    </div>
+                    <button onclick="toggleCommentMode()" class="mt-4 px-4 py-2 border border-brand-border rounded-lg text-sm font-medium hover:bg-brand-surface transition"><i data-lucide="message-circle" class="inline w-4 h-4 mr-2"></i>Enable Comment Mode</button>
+                </div>
+                <div class="border border-brand-border rounded-lg p-6 bg-white">
+                    <h3 class="text-sm font-semibold mb-4">Annotations</h3>
+                    <div id="annotationsList" class="space-y-3 max-h-[400px] overflow-y-auto">
+                        <p class="text-xs text-brand-muted text-center py-8">Click on the image to add annotations</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- PHASE 3: Decision Analytics Section -->
+        <section id="tab-analytics" class="tab-content hidden">
+            <div class="mb-10 stagger-item">
+                <p class="text-[10px] font-mono">Phase 04 / Analytics</p>
+                <h2 class="text-4xl font-display font-semibold">Decision Analytics.</h2>
+                <p class="text-sm text-brand-muted mt-2">Track approval trends and pending actions at a glance.</p>
+            </div>
+            
+            <div class="grid lg:grid-cols-4 gap-6 mb-12 stagger-item">
+                <div class="stat-card">
+                    <div class="stat-number" id="statApproved">0</div>
+                    <div class="stat-label">Approved</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" id="statRevision" style="color: #f59e0b;">0</div>
+                    <div class="stat-label">Revision Needed</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" id="statWithheld" style="color: #ef4444;">0</div>
+                    <div class="stat-label">Withheld</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" id="statTotal">0</div>
+                    <div class="stat-label">Total Decisions</div>
+                </div>
+            </div>
+
+            <div class="border border-brand-border bg-white p-8 stagger-item">
+                <div class="flex justify-between items-center mb-8">
+                    <h3 class="text-xl font-display font-semibold">Approval Timeline</h3>
+                    <button class="export-button" onclick="exportAnalytics()"><i data-lucide="download" class="w-4 h-4"></i>Export Report</button>
+                </div>
+                <div class="approval-timeline" id="approvalTimeline">
+                    <p class="text-sm text-brand-muted text-center py-8">No decisions recorded yet</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- FEEDBACK -->
+        <section id="tab-feedback" class="tab-content">
+            <div class="mb-8 stagger-item"><p class="text-[10px] font-mono">Phase 05 / Client Registry</p><h2 class="text-4xl font-display font-semibold">Decision Ledger.</h2></div>
+            <div class="grid lg:grid-cols-12 border bg-white stagger-item"><div class="lg:col-span-5 p-8 border-r"><h3 class="text-xs font-mono mb-6">Log Official Verdict</h3><form id="feedbackForm"><input id="fbName" placeholder="Reviewer name" required class="minimal-input w-full mb-4"><select id="fbStatus" class="minimal-input w-full mb-4"><option value="approved">Approved</option><option value="revision">Revision needed</option><option value="withheld">Withheld</option></select><textarea id="fbComment" rows="4" placeholder="Remarks" required class="minimal-input w-full"></textarea><button type="submit" class="w-full bg-brand-ink text-white text-xs uppercase py-4 mt-4 hover:bg-brand-purple transition">Sign & Transmit</button></form></div>
+                <div class="lg:col-span-7 p-8"><div class="flex justify-between items-center pb-4 border-b"><h3 class="text-xs font-mono">Live approvals</h3><span id="feedbackCount">0</span></div><div id="feedbackList" class="space-y-5 max-h-[500px] overflow-y-auto mt-5"></div></div>
+            </div>
+        </section>
+    </main>
+
+    <div id="fullscreenViewer" class="fixed inset-0 z-[200] bg-black/90 hidden items-center justify-center backdrop-blur-sm" onclick="closeFullscreenViewer()"><img id="fullscreenImg" class="max-h-[90vh] max-w-[90vw] object-contain"><iframe id="fullscreenIframe" class="w-[85vw] h-[80vh] hidden"></iframe><p class="absolute bottom-6 text-white/50 text-xs">tap to close</p></div>
+
+    <!-- PHASE 2: Download Modal -->
+    <div id="downloadModal" class="modal">
+        <div class="modal-content">
+            <span class="modal-close" onclick="closeDownloadModal()">&times;</span>
+            <h2 id="modalTitle" class="text-2xl font-display font-semibold mb-4">Download Asset</h2>
+            <p id="modalDesc" class="text-sm text-brand-muted mb-6">Select your preferred format.</p>
+            <div id="downloadOptions" class="download-options"></div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, onSnapshot, addDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const firebaseConfig = { apiKey: "AIzaSyA6SKkKUDt8iibEbbcQOA0S6I2pcdJjh-g", authDomain: "timeless-studio-4b0b9.firebaseapp.com", projectId: "timeless-studio-4b0b9", storageBucket: "timeless-studio-4b0b9.firebasestorage.app", appId: "1:269705551396:web:72dfc3d0e05e7d3cbc02b1" };
+        const appId = "timeless-app-id";
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        
+        let currentUser = null;
+        let slidesArray = [];
+        let currentSlideIdx = 0;
+        let isTransitioning = false;
+
+        // PHASE 1: Theme Management
+        function toggleTheme() {
+            const html = document.documentElement;
+            const isDarkMode = html.classList.toggle('dark-mode');
+            localStorage.setItem('timeless-theme', isDarkMode ? 'dark' : 'light');
+            updateThemeIcon();
+            lucide.createIcons();
+        }
+
+        function updateThemeIcon() {
+            const icon = document.getElementById('themeIcon');
+            const isDarkMode = document.documentElement.classList.contains('dark-mode');
+            icon.setAttribute('data-lucide', isDarkMode ? 'sun' : 'moon');
+            lucide.createIcons();
+        }
+
+        function initializeTheme() {
+            const savedTheme = localStorage.getItem('timeless-theme');
+            const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+            
+            if (savedTheme === 'dark' || (savedTheme === null && prefersDark)) {
+                document.documentElement.classList.add('dark-mode');
+            }
+            updateThemeIcon();
+        }
+
+        window.toggleTheme = toggleTheme;
+
+        function showToast(msg) { 
+            let t = document.createElement('div'); 
+            t.className = 'toast-message'; 
+            t.innerHTML = `<i data-lucide="check-circle" class="w-4 h-4"></i> ${msg}`; 
+            document.body.appendChild(t); 
+            lucide.createIcons(); 
+            setTimeout(() => t.remove(), 2800); 
+        }
+
+        window.switchTab = (id) => { 
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active')); 
+            document.getElementById(`tab-${id}`).classList.add('active'); 
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.replace('text-brand-ink','text-brand-muted')); 
+            document.querySelectorAll('.tab-indicator').forEach(ind => ind.classList.replace('scale-x-100','scale-x-0')); 
+            document.getElementById(`btn-${id}`).classList.replace('text-brand-muted','text-brand-ink'); 
+            document.getElementById(`btn-${id}`).querySelector('.tab-indicator').classList.replace('scale-x-0','scale-x-100'); 
+        };
+        
+        function updateSlideContent() {
+            if(!slidesArray.length) return;
+            let s = slidesArray[currentSlideIdx];
+            document.getElementById('slide-title').innerText = s.title;
+            document.getElementById('slide-subtitle').innerText = s.subtitle || 'Visual concept';
+            document.getElementById('slide-desc').innerText = s.desc || '';
+            document.getElementById('slide-image').src = s.imgUrl || 'https://placehold.co/1000x700/fafafa/111827?text=Asset';
+            let bullets = s.bullets || ['Structural precision','Monochrome palette','Bold hierarchy'];
+            document.getElementById('slide-bullets').innerHTML = bullets.map(b => `<li class="flex gap-2"><span class="w-1 h-1 bg-brand-purple mt-1.5"></span><span>${b}</span></li>`).join('');
+            document.getElementById('slide-current').innerText = currentSlideIdx+1;
+            document.getElementById('slide-total').innerText = slidesArray.length;
+        }
+        
+        // Enhanced slide transition logic
+        function applySlideTransition(callback, direction = 'next') {
+            if(isTransitioning) return;
+            const wrapper = document.getElementById('slideWrapper');
+            if(!wrapper) { callback(); return; }
+            
+            isTransitioning = true;
+            // Slide out
+            wrapper.style.transform = direction === 'next' ? 'translateX(20px)' : 'translateX(-20px)';
+            wrapper.style.opacity = '0';
+            
+            setTimeout(() => {
+                callback();
+                // Prepare for slide in from opposite side
+                wrapper.style.transition = 'none';
+                wrapper.style.transform = direction === 'next' ? 'translateX(-20px)' : 'translateX(20px)';
+                
+                // Force reflow
+                wrapper.offsetHeight;
+                
+                // Slide in
+                wrapper.style.transition = 'all 0.5s cubic-bezier(0.4, 0, 0.2, 1)';
+                wrapper.style.transform = 'translateX(0)';
+                wrapper.style.opacity = '1';
+                
+                setTimeout(() => { isTransitioning = false; }, 500);
+            }, 400);
+        }
+        
+        window.updateSlideUI = (direction) => {
+            applySlideTransition(() => {
+                updateSlideContent();
+            }, direction);
+        };
+        
+        window.nextSlide = () => { if(slidesArray.length && !isTransitioning) { currentSlideIdx = (currentSlideIdx+1)%slidesArray.length; updateSlideUI('next'); } };
+        window.prevSlide = () => { if(slidesArray.length && !isTransitioning) { currentSlideIdx = (currentSlideIdx-1+slidesArray.length)%slidesArray.length; updateSlideUI('prev'); } };
+        
+        window.openFullscreenImage = (src) => { let viewer = document.getElementById('fullscreenViewer'); document.getElementById('fullscreenImg').src = src; document.getElementById('fullscreenImg').classList.remove('hidden'); document.getElementById('fullscreenIframe').classList.add('hidden'); viewer.classList.remove('hidden'); viewer.style.display='flex'; };
+        window.closeFullscreenViewer = () => { document.getElementById('fullscreenViewer').style.display='none'; };
+        window.openFullscreenMedia = (dev) => { let isVideo = !document.getElementById(`${dev}-vid`).classList.contains('hidden'); if(isVideo){ let vidSrc = document.getElementById(`${dev}-vid`).src; let viewer = document.getElementById('fullscreenViewer'); document.getElementById('fullscreenImg').classList.add('hidden'); let iframe = document.getElementById('fullscreenIframe'); iframe.src = vidSrc; iframe.classList.remove('hidden'); viewer.classList.remove('hidden'); viewer.style.display='flex'; } else { let imgSrc = document.getElementById(`${dev}-img`).src; openFullscreenImage(imgSrc); } };
+        window.setDevice = (type) => { document.getElementById('frame-desktop').classList.toggle('hidden', type !== 'desktop'); document.getElementById('frame-mobile').classList.toggle('hidden', type !== 'mobile'); };
+        window.setMediaType = (t) => { document.getElementById('imagePanel').classList.toggle('hidden', t !== 'image'); document.getElementById('videoPanel').classList.toggle('hidden', t !== 'video'); };
+        window.applyCustomImage = () => { let url = document.getElementById('customImageUrl').value; if(url){ document.getElementById('desktop-img').src = url; document.getElementById('mobile-img').src = url; document.getElementById('desktop-img').classList.remove('hidden'); document.getElementById('desktop-vid').classList.add('hidden'); document.getElementById('mobile-vid').classList.add('hidden'); showToast("Mockup image updated"); } };
+        window.applyCustomVideo = () => { let url = document.getElementById('videoEmbedUrl').value; let embed = url; let match = url.match(/(?:youtube\.com\/.*v=|\/)([a-zA-Z0-9_-]{11})/); if(match) embed = `https://www.youtube.com/embed/${match[1]}?autoplay=1&loop=1&controls=0`; document.getElementById('desktop-vid').src = embed; document.getElementById('mobile-vid').src = embed; document.getElementById('desktop-vid').classList.remove('hidden'); document.getElementById('mobile-vid').classList.remove('hidden'); document.getElementById('desktop-img').classList.add('hidden'); document.getElementById('mobile-img').classList.add('hidden'); showToast("Video embedded"); };
+        window.applyLogoFilter = (type) => { let textSpan = document.getElementById('logotype-text'); let logoImg = document.getElementById('logotype-image'); if(!logoImg.classList.contains('hidden')){ if(type === 'grayscale') logoImg.style.filter = 'grayscale(1)'; else if(type === 'invert') logoImg.style.filter = 'invert(1)'; else logoImg.style.filter = 'none'; } else { if(type === 'grayscale') textSpan.style.color = '#9CA3AF'; else if(type === 'invert') textSpan.style.color = 'white'; else textSpan.style.color = '#111827'; } };
+        window.toggleAnatomyGrid = () => { document.querySelectorAll('.editorial-grid').forEach(g => g.classList.toggle('opacity-0')); };
+        window.copyHex = (hex) => { navigator.clipboard.writeText(hex); showToast(`${hex} copied`); };
+        // PHASE 2: Typography Tester Enhanced Controls
+        document.getElementById('fontSlider').addEventListener('input', (e) => { 
+            let val = e.target.value; 
+            document.getElementById('typePreview').style.fontSize = val+'px'; 
+            document.getElementById('sizeValue').innerText = val+'px'; 
+        });
+        
+        document.getElementById('typeText').addEventListener('input', (e) => { 
+            document.getElementById('typePreview').innerText = e.target.value || 'Timeless precision'; 
+        });
+
+        // PHASE 2: Font Weight Control
+        if(document.getElementById('weightSlider')) {
+            document.getElementById('weightSlider').addEventListener('input', (e) => {
+                let val = e.target.value;
+                document.getElementById('typePreview').style.fontWeight = val;
+                document.getElementById('weightValue').innerText = val;
+            });
+        }
+
+        // PHASE 2: Letter Spacing Control
+        if(document.getElementById('letterSpacingSlider')) {
+            document.getElementById('letterSpacingSlider').addEventListener('input', (e) => {
+                let val = e.target.value;
+                document.getElementById('typePreview').style.letterSpacing = val + 'px';
+                document.getElementById('letterSpacingValue').innerText = val + 'px';
+            });
+        }
+
+        // PHASE 2: Copy to Clipboard Function
+        window.copyToClipboard = (text, format) => {
+            navigator.clipboard.writeText(text);
+            showToast(`${format} copied: ${text}`);
+        };
+
+        // PHASE 2: Download Modal Functions
+        window.openDownloadModal = (assetType) => {
+            const modal = document.getElementById('downloadModal');
+            const title = document.getElementById('modalTitle');
+            const desc = document.getElementById('modalDesc');
+            const options = document.getElementById('downloadOptions');
+
+            const assetData = {
+                logo: {
+                    title: 'Download Logo',
+                    desc: 'Available in multiple formats for different use cases.',
+                    formats: ['SVG (Vector)', 'PNG (High Res)', 'PDF (Print)']
+                },
+                icons: {
+                    title: 'Download Icon Set',
+                    desc: 'Complete icon library for digital and print applications.',
+                    formats: ['SVG Pack', 'PNG Pack', 'Icon Font']
+                },
+                fonts: {
+                    title: 'Download Fonts',
+                    desc: 'Brand typography files for desktop and web use.',
+                    formats: ['OTF (Desktop)', 'TTF (Web)', 'WOFF2 (Optimized)']
+                },
+                guidelines: {
+                    title: 'Download Guidelines',
+                    desc: 'Complete brand guidelines and usage specifications.',
+                    formats: ['PDF (Full)', 'Figma (Editable)', 'Web Link']
+                }
+            };
+
+            const data = assetData[assetType];
+            title.innerText = data.title;
+            desc.innerText = data.desc;
+            options.innerHTML = data.formats.map((fmt, idx) => 
+                `<button class="download-btn" onclick="downloadAsset('${assetType}', ${idx})"><i data-lucide="download" class="w-4 h-4" style="display: inline; margin-right: 4px;"></i>${fmt}</button>`
+            ).join('');
+            
+            modal.classList.add('active');
+            lucide.createIcons();
+        };
+
+        window.closeDownloadModal = () => {
+            const modal = document.getElementById('downloadModal');
+            modal.classList.remove('active');
+        };
+
+        window.downloadAsset = (type, formatIdx) => {
+            showToast(`Preparing ${type} download...`);
+            setTimeout(() => {
+                showToast(`${type} ready for download!`);
+                closeDownloadModal();
+            }, 800);
+        };
+
+        window.addEventListener('click', (e) => {
+            const modal = document.getElementById('downloadModal');
+            if(e.target === modal) {
+                closeDownloadModal();
+            }
+        });
+
+        // PHASE 3: Spatial Annotations Functions
+        let annotations = [];
+        let commentModeActive = false;
+        let annotationCounter = 0;
+
+        window.toggleCommentMode = function() {
+            commentModeActive = !commentModeActive;
+            const canvas = document.getElementById('annotationCanvas');
+            const btn = event.target.closest('button');
+            
+            if(commentModeActive) {
+                canvas.classList.add('comment-mode');
+                btn.innerHTML = '<i data-lucide="message-circle" class="inline w-4 h-4 mr-2"></i>Disable Comment Mode';
+                canvas.style.cursor = 'crosshair';
+                showToast('Comment mode enabled - click to add annotations');
+            } else {
+                canvas.classList.remove('comment-mode');
+                btn.innerHTML = '<i data-lucide="message-circle" class="inline w-4 h-4 mr-2"></i>Enable Comment Mode';
+                canvas.style.cursor = 'default';
+                showToast('Comment mode disabled');
+            }
+            lucide.createIcons();
+        };
+
+        // PHASE 3: Decision Analytics Functions
+        window.updateAnalytics = function(feedbackList) {
+            const approved = feedbackList.filter(f => f.status === 'approved').length;
+            const revision = feedbackList.filter(f => f.status === 'revision').length;
+            const withheld = feedbackList.filter(f => f.status === 'withheld').length;
+            const total = feedbackList.length;
+
+            const statApproved = document.getElementById('statApproved');
+            const statRevision = document.getElementById('statRevision');
+            const statWithheld = document.getElementById('statWithheld');
+            const statTotal = document.getElementById('statTotal');
+            
+            if(statApproved) statApproved.innerText = approved;
+            if(statRevision) statRevision.innerText = revision;
+            if(statWithheld) statWithheld.innerText = withheld;
+            if(statTotal) statTotal.innerText = total;
+
+            const timeline = document.getElementById('approvalTimeline');
+            if(!timeline) return;
+            
+            if(feedbackList.length === 0) {
+                timeline.innerHTML = '<p class="text-sm text-brand-muted text-center py-8">No decisions recorded yet</p>';
+                return;
+            }
+
+            timeline.innerHTML = feedbackList.map(f => `
+                <div class="timeline-item ${f.status}">
+                    <div class="timeline-dot"></div>
+                    <div class="timeline-content">
+                        <strong>${f.name || 'Anonymous'}</strong> - ${f.status.toUpperCase()}
+                        <p style="margin-top: 4px; color: var(--theme-muted);">${f.text}</p>
+                    </div>
+                    <div class="timeline-date">${f.date}</div>
+                </div>
+            `).join('');
+        };
+
+        window.exportAnalytics = function() {
+            const approved = document.getElementById('statApproved').innerText;
+            const revision = document.getElementById('statRevision').innerText;
+            const withheld = document.getElementById('statWithheld').innerText;
+            const total = document.getElementById('statTotal').innerText;
+
+            const report = `TIMELESS BRAND PORTAL - DECISION ANALYTICS REPORT\n\nGenerated: ${new Date().toLocaleString()}\n\nSUMMARY\nApproved: ${approved}\nRevision Needed: ${revision}\nWithheld: ${withheld}\nTotal Decisions: ${total}\n\nApproval Rate: ${total > 0 ? ((approved/total)*100).toFixed(1) : 0}%`;
+            
+            const blob = new Blob([report], { type: 'text/plain' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'timeless-analytics-report.txt';
+            a.click();
+            window.URL.revokeObjectURL(url);
+            
+            showToast('Analytics report exported');
+        };
+
+        // Firebase auth & sync
+        onAuthStateChanged(auth, async (user) => { if(user){ document.getElementById('sync-dot').className = 'w-1.5 h-1.5 rounded-full bg-emerald-500'; document.getElementById('sync-text').innerText = 'Live'; } else { await signInAnonymously(auth); } });
+        await signInAnonymously(auth);
+        
+        const assetsRef = collection(db, 'artifacts', appId, 'public', 'data', 'timeless_assets');
+        onSnapshot(assetsRef, (snap) => {
+            let raw = []; snap.forEach(d => raw.push({ id: d.id, ...d.data() }));
+            let deckSlides = raw.filter(a => a.target === 'pitch_deck').sort((a,b)=> (a.order||999) - (b.order||999));
+            if(deckSlides.length){ 
+                slidesArray = deckSlides.map(s => ({ title: s.title, subtitle: s.subtitle, desc: s.desc, imgUrl: s.url, bullets: s.bullets ? s.bullets.split(',') : ['Refined structure','Strict contrast','Timeless ethos'] })); 
+                currentSlideIdx = 0; 
+                updateSlideContent(); 
+            }
+            let primaryAsset = raw.find(a => a.target === 'anatomy_primary');
+            if(primaryAsset && primaryAsset.url) document.getElementById('anatomy-symbol-img').src = primaryAsset.url;
+            let logotypeAsset = raw.find(a => a.target === 'anatomy_logotype');
+            let textSpan = document.getElementById('logotype-text'); let imgLogo = document.getElementById('logotype-image');
+            if(logotypeAsset && logotypeAsset.url){
+                textSpan.classList.add('hidden'); imgLogo.classList.remove('hidden'); imgLogo.src = logotypeAsset.url;
+            } else { textSpan.classList.remove('hidden'); imgLogo.classList.add('hidden'); }
+            let sandDefault = raw.find(a => a.target === 'sandbox_default');
+            if(sandDefault && sandDefault.url && !document.getElementById('customImageUrl').value){
+                document.getElementById('desktop-img').src = sandDefault.url; document.getElementById('mobile-img').src = sandDefault.url;
+            }
+        }, err=>console.warn(err));
+
+        const feedbackRef = collection(db, 'artifacts', appId, 'public', 'data', 'timeless_feedback');
+        onSnapshot(feedbackRef, (snap) => { let list = []; snap.forEach(d => list.push({ id: d.id, ...d.data() })); list.sort((a,b)=> b.timestamp - a.timestamp); document.getElementById('feedbackCount').innerText = list.length; let container = document.getElementById('feedbackList'); if(!list.length){ container.innerHTML = '<div class="text-center text-brand-muted text-sm py-8">No entries yet</div>'; return; } container.innerHTML = list.map(f => `<div class="border-b pb-3"><div class="flex justify-between text-xs"><span class="font-bold">${f.name || 'Anonymous'}</span><span class="text-brand-muted">${f.date || 'just now'}</span></div><p class="text-sm italic mt-1">"${f.text}"</p><span class="text-[9px] font-mono uppercase ${f.status === 'approved' ? 'text-emerald-600' : 'text-amber-600'}">${f.status}</span></div>`).join(''); });
+        
+        document.getElementById('feedbackForm').addEventListener('submit', async (e) => { e.preventDefault(); let name = document.getElementById('fbName').value; let status = document.getElementById('fbStatus').value; let text = document.getElementById('fbComment').value; if(!name || !text) return showToast("Fill all fields"); try { await addDoc(feedbackRef, { name, status, text, date: new Date().toLocaleDateString('en-US'), timestamp: Date.now() }); document.getElementById('feedbackForm').reset(); showToast("Feedback recorded"); } catch(err){ showToast("Error, offline mode"); } });
+        
+        window.addEventListener('keydown', (e) => { if(document.getElementById('tab-presentation').classList.contains('active')){ if(e.key === 'ArrowRight') nextSlide(); if(e.key === 'ArrowLeft') prevSlide(); } });
+        
+        // Initialize theme on page load
+        initializeTheme();
+        lucide.createIcons();
+        
+        // initial sync
+        setTimeout(() => { if(!slidesArray.length) { slidesArray = [{ title: "Visionary Identity", subtitle: "Executive Summary", desc: "A premium digital language built on precision and restraint.", imgUrl: "https://images.unsplash.com/photo-1497215728101-856f4ea42174?w=800&auto=format", bullets: ["Modular grid","Monochromatic depth","Timeless proportions"] }]; updateSlideContent(); } }, 500);
+    </script>
+</body>
+</html>
